@@ -1,0 +1,18 @@
+# Sistema y editores
+.DS_Store
+.vscode/
+.idea/
+
+# Dependencias y salidas (el proyecto no las necesita, pero por si acaso)
+node_modules/
+.vercel/
+
+# Secretos: NUNCA se suben (este proyecto no usa ninguno en el navegador)
+.env
+.env.*
+*.pem
+*.key
+
+# Evidencias locales (capturas y videos pesados)
+evidencias/*.mp4
+evidencias/*.mov

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#130E2C">
+<meta name="description" content="RIG·OS · Laboratorio de visión por computadora: gestos de ambas manos con MediaPipe convertidos en comandos del vehículo IoT.">
+<title>Gestos CV · RIG·OS</title>
+<link rel="icon" href="assets/img/favicon-64.png" type="image/png" sizes="64x64">
+<link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+<link href="css/styles.css?v=1" rel="stylesheet">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="visually-hidden-focusable salto" href="#contenido">Saltar al contenido</a>
+
+<svg width="0" height="0" class="position-absolute" aria-hidden="true">
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="3"/></symbol>
+  <symbol id="i-camara-off" viewBox="0 0 24 24"><path d="M3 3l18 18M15 10l5-3v10l-2-1.2M9 6h3a3 3 0 0 1 3 3v3M15 16a3 3 0 0 1-3 2H6a3 3 0 0 1-3-3V9a3 3 0 0 1 2-2.8"/></symbol>
+  <symbol id="i-mira" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+  <symbol id="i-ws" viewBox="0 0 24 24"><path d="M4 9a11 11 0 0 1 16 0M7.5 12.5a6 6 0 0 1 9 0"/><circle cx="12" cy="17" r="1.5"/></symbol>
+  <symbol id="i-nube" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.7-8.9 6 6 0 0 1 11.5 1.4A3.8 3.8 0 0 1 17 18z"/></symbol>
+  <symbol id="i-bd" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></symbol>
+  <symbol id="i-parar" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></symbol>
+  <symbol id="i-mano" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V13M17 9.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L3.6 15a1.5 1.5 0 0 1 2.3-1.9L8 15"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-salir" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3M12 15h5"/></symbol>
+</svg>
+
+<header class="cabecera container-xxl">
+  <a class="marca" href="./" aria-label="RIG·OS, laboratorio de gestos">
+    <img src="assets/img/rigos-logo.png" width="538" height="190" alt="RIG·OS" class="marca-img">
+  </a>
+  <div class="cabecera-titulo">
+    <p class="etiqueta">Práctica 5.1 · Visión por computadora</p>
+    <h1>Control por gestos</h1>
+  </div>
+  <div class="cuenta" id="cuenta" hidden>
+    <span class="cuenta-avatar" id="cuentaAvatar" aria-hidden="true"></span>
+    <span class="cuenta-datos"><span class="cuenta-nombre" id="cuentaNombre"></span><span class="cuenta-rol" id="cuentaRol"></span></span>
+    <button type="button" class="cuenta-salir" id="cuentaSalir"><svg class="ico" aria-hidden="true"><use href="#i-salir"/></svg><span class="visually-hidden">Cerrar sesión</span></button>
+  </div>
+</header>
+
+<main class="container-xxl" id="contenido">
+  <!-- Indicadores reales e independientes -->
+  <ul class="indicadores list-unstyled" aria-label="Estado de conexión">
+    <li class="kpi" data-indicador="camara" data-tono="neutro">
+      <span class="kpi-icono"><svg class="ico" aria-hidden="true"><use href="#i-camara"/></svg></span>
+      <span class="kpi-nombre">Cámara</span><span class="kpi-estado" data-estado>Apagada</span>
+    </li>
+    <li class="kpi" data-indicador="ws" data-tono="neutro">
+      <span class="kpi-icono"><svg class="ico" aria-hidden="true"><use href="#i-ws"/></svg></span>
+      <span class="kpi-nombre">WebSocket WSS</span><span class="kpi-estado" data-estado>Desconectado</span>
+    </li>
+    <li class="kpi" data-indicador="api" data-tono="neutro">
+      <span class="kpi-icono"><svg class="ico" aria-hidden="true"><use href="#i-nube"/></svg></span>
+      <span class="kpi-nombre">API AWS</span><span class="kpi-estado" data-estado>Comprobando…</span>
+    </li>
+    <li class="kpi" data-indicador="rds" data-tono="neutro">
+      <span class="kpi-icono"><svg class="ico" aria-hidden="true"><use href="#i-bd"/></svg></span>
+      <span class="kpi-nombre">Amazon RDS</span><span class="kpi-estado" data-estado>Sin verificar</span>
+    </li>
+  </ul>
+
+  <div class="tablero">
+    <!-- Cámara + Canvas -->
+    <section class="tarjeta escenario" aria-labelledby="tituloCamara">
+      <header class="tarjeta-cabecera">
+        <h2 id="tituloCamara" class="tarjeta-titulo"><svg class="ico" aria-hidden="true"><use href="#i-camara"/></svg>Cámara y 21 puntos por mano</h2>
+        <span class="chip" id="chipModelo">Modelo sin cargar</span>
+      </header>
+      <div class="lienzo" id="lienzo" data-activo="false">
+        <video id="video" playsinline muted aria-label="Vista previa de la cámara (no se graba ni se envía)"></video>
+        <canvas id="canvas" aria-hidden="true"></canvas>
+        <div class="lienzo-vacio" id="lienzoVacio">
+          <svg class="ico" aria-hidden="true"><use href="#i-mano"/></svg>
+          <p class="mb-1"><strong>La cámara está apagada</strong></p>
+          <p class="nota mb-0">El video solo se procesa en tu navegador: no se graba ni se envía a la nube.</p>
+        </div>
+        <p class="lienzo-candidato" id="lienzoCandidato" aria-hidden="true"></p>
+      </div>
+      <div class="acciones">
+        <button type="button" class="btn boton-principal" id="btnCamara"><svg class="ico" aria-hidden="true"><use href="#i-camara"/></svg><span>Iniciar cámara</span></button>
+        <button type="button" class="btn boton-secundario" id="btnCalibrar" disabled><svg class="ico" aria-hidden="true"><use href="#i-mira"/></svg><span>Calibrar</span></button>
+        <button type="button" class="btn boton-secundario" id="btnIntercambiar" disabled title="Usa esto si tu mano izquierda aparece como derecha"><svg class="ico" aria-hidden="true"><use href="#i-mano"/></svg><span>Intercambiar manos</span></button>
+        <p class="nota mb-0" id="notaCalibracion">Sin calibrar: muestra SOLO la mano izquierda abierta y recta y pulsa «Calibrar» (también corrige el lado de las manos).</p>
+      </div>
+      <div class="manos">
+        <article class="mano" data-lado="izquierda">
+          <p class="mano-lado">Mano izquierda · desplazamiento</p>
+          <p class="mano-gesto" id="gestoIzquierda">—</p>
+          <p class="mano-datos" id="datosIzquierda">Sin detectar</p>
+        </article>
+        <article class="mano" data-lado="derecha">
+          <p class="mano-lado">Mano derecha · mecanismos</p>
+          <p class="mano-gesto" id="gestoDerecha">—</p>
+          <p class="mano-datos" id="datosDerecha">Sin detectar</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Control seguro -->
+    <div class="columna">
+      <section class="tarjeta" aria-labelledby="tituloControl">
+        <header class="tarjeta-cabecera">
+          <h2 id="tituloControl" class="tarjeta-titulo"><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg>Control seguro</h2>
+          <span class="estado" id="estadoControl" data-estado="DESARMADO" role="status">DESARMADO</span>
+        </header>
+
+        <div class="login" id="login">
+          <p class="nota mb-2">Para enviar comandos reales inicia sesión con la cuenta de Google registrada en la plataforma. Sin sesión puedes usar el <strong>modo local</strong>.</p>
+          <div id="googleBoton" class="google-boton"></div>
+          <p class="nota mb-0 mt-2" id="loginEstado" role="status"></p>
+        </div>
+
+        <fieldset class="modo">
+          <legend class="visually-hidden">Modo de operación</legend>
+          <input type="radio" class="btn-check" name="modo" id="modoLocal" value="LOCAL" checked>
+          <label class="modo-op" for="modoLocal">Modo local<span>Simula, no envía</span></label>
+          <input type="radio" class="btn-check" name="modo" id="modoReal" value="REAL">
+          <label class="modo-op" for="modoReal">Envío real<span>POST a la API</span></label>
+        </fieldset>
+
+        <div class="botones-control">
+          <button type="button" class="btn boton-secundario" id="btnArmar"><span>Armar</span></button>
+          <button type="button" class="btn boton-detener" id="btnDetener" aria-keyshortcuts="Escape Space">
+            <svg class="ico" aria-hidden="true"><use href="#i-parar"/></svg><span>DETENER</span>
+          </button>
+        </div>
+        <p class="nota mb-0" id="notaControl">Inicia desarmado. <kbd>Esc</kbd> o <kbd>Espacio</kbd> = DETENER.</p>
+        <p class="vehiculo nota mb-0" id="vehiculoInfo">Vehículo: sin cargar</p>
+      </section>
+
+      <section class="tarjeta" aria-labelledby="tituloFlujo">
+        <header class="tarjeta-cabecera">
+          <h2 id="tituloFlujo" class="tarjeta-titulo"><svg class="ico" aria-hidden="true"><use href="#i-flecha"/></svg>Gesto → solicitud → evento</h2>
+        </header>
+        <dl class="flujo">
+          <div><dt>Gesto estable</dt><dd id="flujoGesto">—</dd></div>
+          <div><dt>Comando solicitado</dt><dd id="flujoComando">—</dd></div>
+          <div><dt>Aceptación HTTP</dt><dd id="flujoHttp">—</dd></div>
+          <div><dt>Último evento WSS</dt><dd id="flujoWs">—</dd></div>
+        </dl>
+        <p class="nota mb-0">Un 201 o un evento WSS confirman que la API registró y difundió la orden, <strong>no</strong> que el vehículo físico la ejecutó.</p>
+      </section>
+    </div>
+
+    <!-- Consola -->
+    <section class="tarjeta consola-tarjeta" aria-labelledby="tituloConsola">
+      <header class="tarjeta-cabecera">
+        <h2 id="tituloConsola" class="tarjeta-titulo"><svg class="ico" aria-hidden="true"><use href="#i-terminal"/></svg>Consola</h2>
+        <button type="button" class="btn boton-secundario btn-chico" id="btnLimpiar">Limpiar</button>
+      </header>
+      <ol class="consola" id="consola" aria-live="polite" aria-relevant="additions"></ol>
+    </section>
+
+    <!-- Leyenda de gestos -->
+    <section class="tarjeta leyenda-tarjeta" aria-labelledby="tituloLeyenda">
+      <header class="tarjeta-cabecera">
+        <h2 id="tituloLeyenda" class="tarjeta-titulo"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg>Gestos y comandos del catálogo</h2>
+      </header>
+      <div class="tabla-caja">
+        <table class="tabla">
+          <caption class="visually-hidden">Correspondencia entre gestos y comandos reales del vehículo</caption>
+          <thead><tr><th scope="col">Gesto</th><th scope="col">Cómo hacerlo</th><th scope="col">Comando</th><th scope="col" class="col-cat">Catálogo</th></tr></thead>
+          <tbody id="leyenda"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="pie container-xxl">
+  <p class="mb-0" id="creditos">Desarrollado por Lisset Gutiérrez Cruz · 2026</p>
+  <p class="mb-0">Implementación de soluciones IoT · TecNM campus Pachuca</p>
+</footer>
+
+<div class="avisos" id="avisos" aria-live="assertive"></div>
+</body>
+</html>

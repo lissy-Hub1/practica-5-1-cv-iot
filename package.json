@@ -1,0 +1,13 @@
+{
+  "name": "practica-5-1-cv-iot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Práctica 5.1: visión por computadora para IoT (gestos de ambas manos con MediaPipe → comandos del vehículo IoT por REST y WSS).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "python3 -m http.server 5500 --bind 127.0.0.1"
+  },
+  "author": "Lisset Gutiérrez Cruz",
+  "license": "UNLICENSED"
+}
