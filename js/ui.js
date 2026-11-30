@@ -1,5 +1,7 @@
 /* Interfaz: SOLO pinta. Todo texto que viene de la red o del usuario se escribe con textContent (nunca innerHTML). */
 
+import { figuraGesto } from './hand-figures.js';
+
 const $ = (id) => document.getElementById(id);
 const MAX_CONSOLA = 80;
 
@@ -28,6 +30,12 @@ export function indicador(nombre, tono, texto) {
   if (!li) return;
   li.dataset.tono = tono;
   li.querySelector('[data-estado]').textContent = texto;
+  if (nombre === 'ws') {                       // copias del estado del WSS sobre la cámara y en el panel en vivo
+    for (const e of document.querySelectorAll('[data-ws-espejo]')) {
+      e.dataset.tono = tono;
+      e.querySelector('[data-ws-texto]').textContent = texto;
+    }
+  }
 }
 
 export function log(tipo, texto) {
@@ -56,6 +64,9 @@ export function estadoControl(snap, { puedeReal }) {
   b.disabled = !armado && snap.modo === 'REAL' && !puedeReal;
   $('modoLocal').checked = snap.modo === 'LOCAL';
   $('modoReal').checked = snap.modo === 'REAL';
+  const hud = $('hudEstado');
+  hud.dataset.estado = snap.estado;
+  hud.textContent = snap.estado === 'LOCAL' ? 'LOCAL' : snap.estado;
 }
 
 export function notaControl(texto) { $('notaControl').textContent = texto; }
@@ -88,24 +99,50 @@ export function candidato(texto, tipo = '') {
   if (tipo) el.dataset.tipo = tipo; else delete el.dataset.tipo;
 }
 
-/** Leyenda: gesto, cómo hacerlo, comando y si existe en el catálogo REAL de la unidad. */
+/** Catálogo: figura de la mano, gesto, cómo hacerlo, comando y si existe en el catálogo REAL de la unidad. */
 export function leyenda(mapa, resolverCatalogo) {
+  const LADOS = { izquierda: 'Mano izquierda', derecha: 'Mano derecha', ambas: 'Ambas manos' };
   $('leyenda').replaceChildren(...mapa.map((g) => {
     const cat = resolverCatalogo(g);
-    return crear('tr', { 'data-gesto': g.gesto },
-      crear('td', {}, crear('span', { class: 'mano-chip', 'data-lado': g.mano }, g.mano), crear('span', { class: 'gesto-nombre' }, nombreGesto(g.gesto))),
-      crear('td', {}, g.como),
-      crear('td', {}, crear('span', { class: 'cmd' }, cat?.nombre ?? g.comando)),
-      crear('td', { class: 'col-cat' }, cat
-        ? crear('span', { class: 'cat' }, `id ${cat.id_comando} · código ${cat.codigo ?? '—'}`)
-        : crear('span', { class: 'cat', 'data-falta': 'true' }, 'No está en el catálogo')),
+    return crear('li', { class: 'gesto', 'data-gesto': g.gesto, 'data-comando': g.comando, 'data-lado': g.mano },
+      crear('div', { class: 'gesto-figura' }, figuraGesto(g.gesto, g.mano)),
+      crear('div', { class: 'gesto-info' },
+        crear('span', { class: 'mano-chip', 'data-lado': g.mano }, LADOS[g.mano] ?? g.mano),
+        crear('span', { class: 'gesto-nombre' }, nombreGesto(g.gesto)),
+        crear('span', { class: 'gesto-como' }, g.como),
+        crear('span', { class: 'gesto-cmd' },
+          crear('span', { class: 'cmd' }, cat?.nombre ?? g.comando),
+          cat ? crear('span', { class: 'cat' }, `id ${cat.id_comando} · código ${cat.codigo ?? '—'}`)
+            : cat === undefined ? crear('span', { class: 'cat', 'data-falta': 'pendiente' }, 'Inicia sesión para verificar')
+              : crear('span', { class: 'cat', 'data-falta': 'true' }, 'No está en el catálogo'))),
     );
   }));
 }
 
+/** Gesto que la cámara detecta ahora (contorno) y comando que el WSS reporta en ejecución (relleno). */
 export function resaltarLeyenda(gesto) {
-  for (const tr of document.querySelectorAll('#leyenda tr')) tr.dataset.activo = String(tr.dataset.gesto === gesto);
+  for (const li of document.querySelectorAll('#leyenda .gesto')) li.dataset.activo = String(li.dataset.gesto === gesto);
 }
+export function marcarEjecucion(gesto) {
+  for (const li of document.querySelectorAll('#leyenda .gesto')) li.dataset.ejecutando = String(li.dataset.gesto === gesto);
+}
+
+/** Panel «En ejecución»: SOLO lo que llegó por el WebSocket (no lo que se simula en local). */
+export function enVivo(datos) {
+  const caja = $('envivo');
+  if (!datos) {
+    caja.dataset.tono = 'neutro';
+    $('envivoComando').textContent = 'Sin movimientos';
+    $('envivoFigura').replaceChildren();
+    return;
+  }
+  const { comando, gesto, lado, tono } = datos;
+  caja.dataset.tono = tono;
+  $('envivoComando').textContent = comando ?? '—';
+  $('envivoFigura').replaceChildren(figuraGesto(gesto, lado) ?? crear('span', { class: 'envivo-sin' }, '•'));
+  caja.classList.remove('pulso'); void caja.offsetWidth; caja.classList.add('pulso');
+}
+export function detalleEnVivo(texto) { $('envivoDetalle').textContent = texto; }
 
 export function cuenta(sesion) {
   $('cuenta').hidden = !sesion;

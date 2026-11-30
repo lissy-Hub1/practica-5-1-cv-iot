@@ -28,11 +28,12 @@ const estado = {
   correlacion: null,       // { id_comando, fecha_hora, t } de la última solicitud aceptada
   eventos: [],             // últimos eventos `movimiento` (la API difunde por WSS ANTES de responder el 201)
   tSolicitud: 0,
+  enEjecucion: null,       // último comando que el WSS reportó { comando, codigo, origen, recibido, gesto, lado, tipo }
 };
 
 // ------------------------------------------------------------------ catálogo real
 function comandoDelCatalogo(g) {
-  if (!estado.catalogo) return null;
+  if (!estado.catalogo) return undefined;          // aún sin verificar (sin sesión o sin cargar)
   const nombres = [g.comando, ...g.alternativas].map(normal);
   return estado.catalogo.find((c) => c.activo && nombres.includes(normal(c.nombre))) ?? null;
 }
@@ -40,7 +41,7 @@ function comandoDelCatalogo(g) {
 function resolver(gesto) {
   const g = MAPA_GESTOS.find((m) => m.gesto === gesto);
   if (!g) return null;
-  const cat = comandoDelCatalogo(g);
+  const cat = comandoDelCatalogo(g) ?? null;
   if (cat) return { nombre: cat.nombre, tipo: g.tipo, id_comando: cat.id_comando };
   return controlador?.modo === 'LOCAL' ? { nombre: g.comando, tipo: g.tipo, simulado: true } : null;
 }
@@ -137,6 +138,42 @@ function alEventoControl(e) {
   }
 }
 
+// ------------------------------------------------------------------ panel «En ejecución» (verdad del WSS)
+function gestoDeComando(nombre) {
+  if (!nombre) return null;
+  return MAPA_GESTOS.find((g) => [g.comando, ...g.alternativas].map(normal).includes(normal(nombre))) ?? null;
+}
+function registrarEjecucion(e, { inicial = false } = {}) {
+  const g = gestoDeComando(e.comando);
+  const detener = g?.tipo === 'detener';
+  estado.enEjecucion = {
+    comando: detener ? 'DETENIDO' : e.comando, codigo: e.codigo, origen: e.origen, recibido: e.recibido ?? Date.now(),
+    gesto: g?.gesto ?? null, lado: g?.mano ?? null, pulso: g?.tipo === 'pulso', inicial,
+  };
+  const tono = detener ? 'detenido' : g?.tipo === 'pulso' ? 'pulso' : e.origen && e.origen !== CONFIG.ORIGEN ? 'externo' : 'activo';
+  ui.enVivo({ ...estado.enEjecucion, tono });
+  ui.marcarEjecucion(detener ? null : g?.gesto);
+  refrescarDetalleEnVivo();
+}
+const hace = (t) => {
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  return s < 60 ? `hace ${s} s` : `hace ${Math.floor(s / 60)} min`;
+};
+function refrescarDetalleEnVivo() {
+  const x = estado.enEjecucion;
+  if (!estado.sesion) { ui.detalleEnVivo('Inicia sesión para escuchar el WebSocket'); return; }
+  if (!x) {
+    ui.detalleEnVivo(estado.ws === 'en_linea' ? 'Escuchando el WSS… haz un gesto con el envío real armado' : 'Esperando conexión con el WSS');
+    return;
+  }
+  const partes = [x.inicial ? 'estado inicial' : hace(x.recibido)];
+  if (x.origen) partes.push(x.origen === CONFIG.ORIGEN ? 'origen tus gestos' : `origen ${x.origen}`);
+  if (x.codigo != null) partes.push(`código ${x.codigo}`);
+  if (x.pulso) partes.push('pulso');
+  if (estado.ws !== 'en_linea') partes.push('WSS sin conexión: puede estar desactualizado');
+  ui.detalleEnVivo(partes.join(' · '));
+}
+
 // ------------------------------------------------------------------ WSS
 const ws = crearClienteWs({
   url: `${CONFIG.API_BASE_URL.replace(/^http/, 'ws')}/ws/vehiculos/${CONFIG.VEHICULO_ID}`,
@@ -159,11 +196,14 @@ const ws = crearClienteWs({
       controlador.fallar('Se perdió el WebSocket');
       ui.aviso('error', 'Se perdió el WebSocket: se desarmó y se pidió DETENER. Vuelve a armar cuando regrese.');
     }
+    refrescarDetalleEnVivo();
     if (nuevo === 'rechazado' && info.codigo === 4401) cerrarSesion('La API rechazó la sesión en el WebSocket (4401).', { avisarApi: false });
     refrescarControl();
   },
   alEvento(e) {
     if (e.tipo === 'invalido' || e.tipo === 'desconocido') { ui.log('aviso', 'WSS: mensaje con formato desconocido (se ignora).'); return; }
+    if (e.tipo === 'movimiento') registrarEjecucion(e);
+    if (e.tipo === 'estado_inicial' && e.comando) registrarEjecucion(e, { inicial: true });
     if (e.tipo === 'movimiento') {
       e.t = performance.now();
       estado.eventos = [e, ...estado.eventos].slice(0, 10);
@@ -233,6 +273,7 @@ async function cargarVehiculo() {
     ui.log('error', `No se pudo cargar el vehículo: ${mensajeDeError(e)}`);
   }
   ui.leyenda(MAPA_GESTOS, comandoDelCatalogo);
+  if (estado.enEjecucion?.gesto && estado.enEjecucion.comando !== 'DETENIDO') ui.marcarEjecucion(estado.enEjecucion.gesto);
   refrescarControl();
 }
 
@@ -244,6 +285,7 @@ async function iniciarSesionCon(credential) {
     guardarSesion(estado.sesion);
     $('loginEstado').textContent = '';
     ui.cuenta(estado.sesion);
+    refrescarDetalleEnVivo();
     ui.log('ok', `Sesión iniciada: ${s.usuario?.email ?? ''} (${s.usuario?.rol ?? ''})`);
     await cargarVehiculo();
     ws.conectar();
@@ -269,11 +311,14 @@ async function cerrarSesion(motivo, { avisarApi = true } = {}) {
   ws.cerrar();
   estado.sesion = null;
   estado.catalogo = null;
+  estado.enEjecucion = null;
+  ui.enVivo(null);
   borrarSesion();
   if (motivo) ui.aviso('info', motivo);
   ui.log('aviso', motivo ?? 'Sesión cerrada');
   $('vehiculoInfo').textContent = 'Vehículo: sin cargar (inicia sesión)';
   ui.leyenda(MAPA_GESTOS, comandoDelCatalogo);
+  refrescarDetalleEnVivo();
   prepararLogin();
   refrescarControl();
 }
@@ -392,6 +437,7 @@ const pedirDetener = (origen) => {
   ui.aviso('info', 'DETENER solicitado.', 2000);
 };
 $('btnDetener').addEventListener('click', () => pedirDetener('Botón DETENER'));
+$('btnDetenerRapido').addEventListener('click', () => pedirDetener('Botón DETENER (barra en vivo)'));
 document.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   const escribiendo = e.target.closest?.('input[type="text"], textarea, [contenteditable]');
@@ -423,6 +469,8 @@ globalThis.addEventListener('pagehide', () => {
     ui.aviso('error', 'Este navegador o contexto no permite la cámara (usa https o localhost).');
     $('btnCamara').disabled = true;
   }
+  refrescarDetalleEnVivo();
+  setInterval(refrescarDetalleEnVivo, 1000);             // «hace N s» del panel en vivo
   revisarSalud();
   setInterval(revisarSalud, CONFIG.TIEMPOS.CICLO_SALUD_MS);
   if (estado.sesion) {

@@ -78,7 +78,8 @@ export function crearClienteApi({ base, obtenerToken, alSesionVencida = () => {}
   return {
     solicitar,
     configPublica: () => json('/auth/config', { auth: false, timeout: 5000 }),
-    loginGoogle: (credential) => json('/auth/google', { metodo: 'POST', cuerpo: { credential }, auth: false }),
+    // El primer login tras reiniciar la API es lento: el servidor descarga los certificados de Google y abre la BD.
+    loginGoogle: (credential) => json('/auth/google', { metodo: 'POST', cuerpo: { credential }, auth: false, timeout: 25000 }),
     yo: () => json('/auth/yo'),
     logout: () => json('/auth/logout', { metodo: 'POST' }),
 
