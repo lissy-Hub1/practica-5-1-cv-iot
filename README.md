@@ -6,7 +6,7 @@ existente en AWS: un **POST REST** y el **evento WSS** que difunde la API.
 En esta práctica **no** se conecta el vehículo físico **ni** se modifica la app de CONTROL: la validación termina en el evento WSS.
 
 - **Alumna:** Lisset Gutiérrez Cruz · Implementación de soluciones IoT · TecNM campus Pachuca
-- **Sitio (Vercel):** `https://practica-5-1-cv-iot.vercel.app/` *(se completa al desplegar)*
+- **Sitio (Vercel):** `https://practica-5-1-cv-iot.vercel.app/`
 - **API existente:** https://miwebiot.duckdns.org · Swagger https://miwebiot.duckdns.org/docs
 - **App de CONTROL (4.1–4.3):** https://lissy-hub1.github.io/websocket_iot/
 
